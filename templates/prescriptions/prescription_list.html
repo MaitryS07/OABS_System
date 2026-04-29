@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Prescriptions{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-body" style="padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+        <form method="get" class="flex items-center gap-4">
+            <select name="status" class="form-control" onchange="this.form.submit()" style="width: auto;">
+                <option value="">All Statuses</option>
+                {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </form>
+        {% if user.role == 'DOCTOR' %}
+        <a href="{% url 'prescriptions:issue' %}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Issue Prescription</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body" style="padding: 0;">
+        {% if prescriptions %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Date Issued</th>
+                        {% if user.role != 'PATIENT' %}<th>Patient</th>{% endif %}
+                        {% if user.role != 'DOCTOR' %}<th>Doctor</th>{% endif %}
+                        <th>Items</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rx in prescriptions %}
+                    <tr>
+                        <td style="font-weight: 500;">{{ rx.issued_at|date:"M d, Y" }}</td>
+                        {% if user.role != 'PATIENT' %}
+                        <td>{{ rx.patient.full_name }}</td>
+                        {% endif %}
+                        {% if user.role != 'DOCTOR' %}
+                        <td>Dr. {{ rx.doctor.user.full_name }}</td>
+                        {% endif %}
+                        <td>{{ rx.items.count }} Medicines</td>
+                        <td>
+                            <span class="badge badge-{% if rx.status == 'PENDING' %}warning{% else %}success{% endif %}">{{ rx.get_status_display }}</span>
+                        </td>
+                        <td>
+                            <a href="{% url 'prescriptions:detail' rx.id %}" class="btn btn-outline" style="padding: 0.25rem 0.75rem; font-size: 0.8rem;">View</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center" style="padding: 4rem 0;">
+            <i class="fa-solid fa-prescription-bottle" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 1rem; opacity: 0.5;"></i>
+            <p style="color: var(--text-muted); font-size: 1.1rem;">No prescriptions found.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

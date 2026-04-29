@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Appointments{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-body" style="padding: 1rem 1.5rem;">
+        <form method="get" class="flex items-center gap-4">
+            <div class="form-group" style="margin: 0; flex: 1;">
+                <select name="status" class="form-control" onchange="this.form.submit()">
+                    <option value="">All Statuses</option>
+                    {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% if user.role == 'PATIENT' %}
+            <a href="{% url 'hospitals:doctors' %}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Book New</a>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body" style="padding: 0;">
+        {% if appointments %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Reference</th>
+                        <th>Date & Time</th>
+                        {% if user.role == 'PATIENT' %}
+                        <th>Doctor</th>
+                        {% else %}
+                        <th>Patient</th>
+                        {% endif %}
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for apt in appointments %}
+                    <tr>
+                        <td style="font-weight: 500;">{{ apt.booking_reference }}</td>
+                        <td>
+                            <div style="font-weight: 500;">{{ apt.date|date:"M d, Y" }}</div>
+                            <div style="color: var(--text-muted); font-size: 0.85em;">{{ apt.time_slot_start|time:"h:i A" }}</div>
+                        </td>
+                        {% if user.role == 'PATIENT' %}
+                        <td>Dr. {{ apt.doctor.user.full_name }}<br><small style="color: var(--text-muted);">{{ apt.doctor.specialization }}</small></td>
+                        {% else %}
+                        <td>{{ apt.patient.full_name }}<br><small style="color: var(--text-muted);">{{ apt.patient.phone }}</small></td>
+                        {% endif %}
+                        <td>
+                            <span class="badge badge-{{ apt.status|lower }}">{{ apt.get_status_display }}</span>
+                        </td>
+                        <td>
+                            <a href="{% url 'appointments:detail' apt.id %}" class="btn btn-outline" style="padding: 0.25rem 0.75rem; font-size: 0.8rem;">Details</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center" style="padding: 4rem 0;">
+            <i class="fa-regular fa-calendar-xmark" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 1rem; opacity: 0.5;"></i>
+            <p style="color: var(--text-muted); font-size: 1.1rem;">No appointments found.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

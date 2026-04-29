@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Book Appointment{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <div class="card-header">
+        Schedule a Consultation
+    </div>
+    <div class="card-body">
+        <form method="post" action="{% url 'appointments:book' %}">
+            {% csrf_token %}
+            
+            <div class="form-group">
+                <label class="form-label" for="doctor_id">Select Doctor</label>
+                <select id="doctor_id" name="doctor_id" class="form-control" required>
+                    <option value="">-- Choose a Doctor --</option>
+                    {% for doc in doctors %}
+                    <option value="{{ doc.id }}" {% if selected_doctor and selected_doctor.id == doc.id %}selected{% endif %}>
+                        Dr. {{ doc.user.full_name }} - {{ doc.specialization }} ({{ doc.hospital.name }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="stats-grid" style="grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0;">
+                <div class="form-group">
+                    <label class="form-label" for="date">Preferred Date</label>
+                    <input type="date" id="date" name="date" class="form-control" required min="{% now 'Y-m-d' %}">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="time_slot">Preferred Time</label>
+                    <input type="time" id="time_slot" name="time_slot" class="form-control" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="reason_for_visit">Reason for Visit</label>
+                <textarea id="reason_for_visit" name="reason_for_visit" class="form-control" rows="4" placeholder="Briefly describe your symptoms or reason for visit..." required></textarea>
+            </div>
+            
+            <div style="background: rgba(245, 158, 11, 0.1); border-left: 4px solid var(--warning); padding: 1rem; border-radius: var(--radius-md); margin-bottom: 1.5rem; font-size: 0.875rem;">
+                <i class="fa-solid fa-circle-info" style="color: var(--warning); margin-right: 0.5rem;"></i>
+                <strong>Note:</strong> Time slots are subject to doctor availability. Your appointment will be in 'Pending' status until confirmed by the doctor.
+            </div>
+            
+            <div class="flex justify-between items-center">
+                <a href="{% url 'hospitals:doctors' %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">Book Appointment</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

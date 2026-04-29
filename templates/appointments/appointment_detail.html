@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Appointment Details{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{% url 'appointments:list' %}" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> Back to Appointments</a>
+</div>
+
+<div class="stats-grid" style="grid-template-columns: 2fr 1fr;">
+    <!-- Details Card -->
+    <div class="card">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <span>Reference: {{ appointment.booking_reference }}</span>
+            <span class="badge badge-{{ appointment.status|lower }}">{{ appointment.get_status_display }}</span>
+        </div>
+        <div class="card-body">
+            <div class="stats-grid" style="grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; margin-bottom: 1.5rem;">
+                <div>
+                    <h4 style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase;">Date & Time</h4>
+                    <p style="font-size: 1.1rem; font-weight: 500;">
+                        <i class="fa-regular fa-calendar" style="color: var(--primary);"></i> {{ appointment.date|date:"l, M d, Y" }}<br>
+                        <i class="fa-regular fa-clock" style="color: var(--primary); margin-top: 0.5rem;"></i> {{ appointment.time_slot_start|time:"h:i A" }}
+                    </p>
+                </div>
+                <div>
+                    <h4 style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase;">Location</h4>
+                    <p style="font-weight: 500;">{{ appointment.doctor.hospital.name }}</p>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">{{ appointment.doctor.hospital.address }}, {{ appointment.doctor.hospital.city }}</p>
+                </div>
+            </div>
+            
+            <div class="mb-4">
+                <h4 style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase;">
+                    {% if user.role == 'PATIENT' %}Doctor Details{% else %}Patient Details{% endif %}
+                </h4>
+                {% if user.role == 'PATIENT' %}
+                <p style="font-size: 1.1rem; font-weight: 500;">Dr. {{ appointment.doctor.user.full_name }}</p>
+                <p style="color: var(--text-muted);">{{ appointment.doctor.specialization }} ({{ appointment.doctor.department.name|default:"General" }})</p>
+                {% else %}
+                <p style="font-size: 1.1rem; font-weight: 500;">{{ appointment.patient.full_name }}</p>
+                <p style="color: var(--text-muted);">Phone: {{ appointment.patient.phone }} | Email: {{ appointment.patient.email }}</p>
+                {% endif %}
+            </div>
+            
+            <div class="mb-4">
+                <h4 style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase;">Reason for Visit</h4>
+                <p style="background: var(--background); padding: 1rem; border-radius: var(--radius-md);">{{ appointment.reason_for_visit }}</p>
+            </div>
+            
+            {% if appointment.cancellation_reason %}
+            <div class="mb-4" style="background: rgba(239, 68, 68, 0.1); border-left: 4px solid var(--danger); padding: 1rem; border-radius: var(--radius-md);">
+                <h4 style="font-size: 0.875rem; color: var(--danger); margin-bottom: 0.25rem;">Cancellation Reason</h4>
+                <p>{{ appointment.cancellation_reason }}</p>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Actions Area -->
+        {% if appointment.status in 'PENDING,CONFIRMED' %}
+        <div class="card-footer" style="padding: 1.5rem; border-top: 1px solid var(--border); background: var(--background); display: flex; gap: 1rem; justify-content: flex-end;">
+            
+            <form method="post" action="{% url 'appointments:detail' appointment.id %}" style="display: inline;" onsubmit="return confirm('Are you sure you want to cancel this appointment?');">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="cancel">
+                <button type="submit" class="btn btn-outline" style="color: var(--danger); border-color: var(--danger);">Cancel Appointment</button>
+            </form>
+            
+            {% if user.role == 'DOCTOR' %}
+                {% if appointment.status == 'PENDING' %}
+                <form method="post" action="{% url 'appointments:detail' appointment.id %}" style="display: inline;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="confirm">
+                    <button type="submit" class="btn btn-primary">Confirm Appointment</button>
+                </form>
+                {% elif appointment.status == 'CONFIRMED' %}
+                <form method="post" action="{% url 'appointments:detail' appointment.id %}" style="display: inline;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="complete">
+                    <button type="submit" class="btn btn-success" style="background: var(--success); color: white;">Mark Completed</button>
+                </form>
+                {% endif %}
+            {% endif %}
+            
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Timeline Card -->
+    <div class="card">
+        <div class="card-header">Status Timeline</div>
+        <div class="card-body">
+            <div style="position: relative; border-left: 2px solid var(--border); margin-left: 1rem; padding-left: 1.5rem;">
+                {% for log in logs %}
+                <div style="position: relative; margin-bottom: 1.5rem;">
+                    <div style="position: absolute; left: -1.5rem; transform: translateX(-50%); width: 16px; height: 16px; border-radius: 50%; background: {% if forloop.first %}var(--primary){% else %}var(--border){% endif %}; border: 3px solid var(--surface);"></div>
+                    <div style="font-weight: 600; margin-bottom: 0.25rem;">
+                        {{ log.get_status_display }}
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.25rem;">
+                        {{ log.created_at|date:"M d, Y h:i A" }} by {{ log.changed_by.full_name }}
+                    </div>
+                    {% if log.notes %}
+                    <div style="font-size: 0.875rem; background: var(--background); padding: 0.5rem; border-radius: var(--radius-md); margin-top: 0.5rem;">
+                        {{ log.notes }}
+                    </div>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <p style="color: var(--text-muted);">No timeline events recorded.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}OABS - Online Appointment Booking System{% endblock %}</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons (FontAwesome) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    {% if user.is_authenticated %}
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <i class="fa-solid fa-hospital-user"></i>
+                <span>OABS Portal</span>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="{% url 'dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                    <i class="fa-solid fa-chart-pie"></i> Dashboard
+                </a>
+                
+                {% if user.role == 'PATIENT' %}
+                <a href="{% url 'appointments:list' %}" class="nav-item {% if 'appointments' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="fa-solid fa-calendar-check"></i> My Appointments
+                </a>
+                <a href="{% url 'hospitals:list' %}" class="nav-item {% if 'hospitals' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="fa-solid fa-building-user"></i> Hospitals & Doctors
+                </a>
+                <a href="{% url 'prescriptions:list' %}" class="nav-item {% if 'prescriptions' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="fa-solid fa-prescription-bottle-medical"></i> Prescriptions
+                </a>
+                {% endif %}
+                
+                {% if user.role == 'DOCTOR' %}
+                <a href="{% url 'appointments:list' %}" class="nav-item {% if 'appointments' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="fa-solid fa-stethoscope"></i> Consultations
+                </a>
+                <a href="{% url 'prescriptions:list' %}" class="nav-item {% if 'prescriptions' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="fa-solid fa-pen-to-square"></i> Issue Prescriptions
+                </a>
+                {% endif %}
+                
+                {% if user.role == 'ADMIN' %}
+                <a href="{% url 'admin_hospitals' %}" class="nav-item {% if 'admin_hospitals' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="fa-solid fa-building-flag"></i> Manage Hospitals
+                </a>
+                <a href="{% url 'admin_users' %}" class="nav-item {% if 'admin_users' in request.resolver_match.url_name %}active{% endif %}">
+                    <i class="fa-solid fa-user-doctor"></i> Manage Staff
+                </a>
+                {% endif %}
+                
+                {% if user.role == 'PHARMACIST' or user.role == 'ADMIN' %}
+                <div class="nav-item" style="pointer-events: none; opacity: 0.5; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; margin-top: 1rem;">Pharmacy Portal</div>
+                <a href="{% url 'prescriptions:pharmacy_medicines' %}" class="nav-item {% if request.resolver_match.url_name == 'pharmacy_medicines' %}active{% endif %}">
+                    <i class="fa-solid fa-pills"></i> Medicine Catalog
+                </a>
+                <a href="{% url 'prescriptions:list' %}" class="nav-item {% if request.resolver_match.url_name == 'list' and 'prescriptions' in request.resolver_match.app_name %}active{% endif %}">
+                    <i class="fa-solid fa-prescription"></i> Manage Prescriptions
+                </a>
+                {% endif %}
+                
+                <a href="{% url 'profile' %}" class="nav-item {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+                    <i class="fa-solid fa-user"></i> My Profile
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer" style="padding: 1.5rem; border-top: 1px solid var(--border);">
+                <form action="{% url 'logout' %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline" style="width: 100%;">
+                        <i class="fa-solid fa-right-from-bracket"></i> Logout
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <h2 style="font-size: 1.25rem; font-weight: 600;">{% block page_title %}Overview{% endblock %}</h2>
+                </div>
+                <div class="topbar-right flex items-center gap-4">
+                    <div class="user-info text-right">
+                        <div style="font-weight: 600; font-size: 0.9rem;">{{ user.full_name }}</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">{{ user.get_role_display }}</div>
+                    </div>
+                    <div class="avatar" style="width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; overflow: hidden;">
+                        {% if user.profile_picture %}
+                        <img src="{{ user.profile_picture.url }}" alt="User" style="width: 100%; height: 100%; object-fit: cover;">
+                        {% else %}
+                        {{ user.first_name|first }}{{ user.last_name|first }}
+                        {% endif %}
+                    </div>
+                </div>
+            </header>
+            
+            <div class="content-wrapper">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+    {% else %}
+        {% block auth_content %}{% endblock %}
+    {% endif %}
+
+    <!-- Toasts -->
+    <div class="toast-container" id="toastContainer">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="toast {{ message.tags }}" role="alert">
+                    <i class="fa-solid {% if message.tags == 'success' %}fa-circle-check{% elif message.tags == 'error' %}fa-circle-exclamation{% else %}fa-circle-info{% endif %}"></i>
+                    <span>{{ message }}</span>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <!-- Main JS -->
+    <script>
+        // Auto-hide toasts after 5 seconds
+        document.addEventListener('DOMContentLoaded', () => {
+            const toasts = document.querySelectorAll('.toast');
+            toasts.forEach(toast => {
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateX(100%)';
+                    setTimeout(() => toast.remove(), 300);
+                }, 5000);
+            });
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

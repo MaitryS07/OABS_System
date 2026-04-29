@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Hospitals{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{% url 'hospitals:doctors' %}" class="btn btn-secondary">View All Doctors instead</a>
+</div>
+
+<div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+    {% for hospital in hospitals %}
+    <div class="card">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            {{ hospital.name }}
+            <span class="badge" style="background: rgba(0,0,0,0.05); color: var(--text-muted);">{{ hospital.get_hospital_type_display }}</span>
+        </div>
+        <div class="card-body">
+            <p style="color: var(--text-muted); margin-bottom: 1rem;">
+                <i class="fa-solid fa-location-dot"></i> {{ hospital.city }}, {{ hospital.state }}<br>
+                <i class="fa-solid fa-phone" style="margin-top: 0.5rem;"></i> {{ hospital.phone }}
+            </p>
+            <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; font-size: 0.875rem;">
+                <div><strong>{{ hospital.total_beds }}</strong> Beds</div>
+                <div><strong>{{ hospital.departments.count }}</strong> Departments</div>
+                <div><strong>{{ hospital.doctors.count }}</strong> Doctors</div>
+            </div>
+            
+            <a href="{% url 'hospitals:doctors' %}?hospital={{ hospital.id }}" class="btn btn-primary" style="width: 100%;">
+                View Doctors
+            </a>
+        </div>
+    </div>
+    {% empty %}
+    <div class="card" style="grid-column: 1 / -1;">
+        <div class="card-body text-center" style="padding: 3rem;">
+            <p style="color: var(--text-muted);">No hospitals registered yet.</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

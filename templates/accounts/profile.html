@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block page_title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="stats-grid" style="grid-template-columns: 1fr 2fr;">
+    <!-- Personal Info Card -->
+    <div class="card">
+        <div class="card-header">Personal Information</div>
+        <div class="card-body">
+            <form method="post" action="{% url 'profile' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                
+                <div class="form-group" style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
+                    <div style="width: 80px; height: 80px; border-radius: 50%; background: var(--border); overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 2rem; color: var(--text-muted);">
+                        {% if user.profile_picture %}
+                        <img src="{{ user.profile_picture.url }}" alt="Profile" style="width: 100%; height: 100%; object-fit: cover;">
+                        {% else %}
+                        <i class="fa-solid fa-user"></i>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <label class="form-label" for="profile_picture">Profile Picture</label>
+                        <input type="file" id="profile_picture" name="profile_picture" class="form-control" accept="image/*">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="email">Email</label>
+                    <input type="email" id="email" class="form-control" value="{{ user.email }}" disabled>
+                </div>
+                
+                <div class="stats-grid" style="grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0;">
+                    <div class="form-group">
+                        <label class="form-label" for="first_name">First Name</label>
+                        <input type="text" id="first_name" name="first_name" class="form-control" value="{{ user.first_name }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="last_name">Last Name</label>
+                        <input type="text" id="last_name" name="last_name" class="form-control" value="{{ user.last_name }}" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="phone">Phone Number</label>
+                    <input type="tel" id="phone" name="phone" class="form-control" value="{{ user.phone }}">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="address">Address</label>
+                    <textarea id="address" name="address" class="form-control" rows="3">{{ user.address }}</textarea>
+                </div>
+                
+                <button type="submit" name="update_personal" class="btn btn-primary mt-2">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Medical History Card (Patients Only) -->
+    {% if user.role == 'PATIENT' and profile %}
+    <div class="card">
+        <div class="card-header">Medical History</div>
+        <div class="card-body">
+            <form method="post" action="{% url 'profile' %}">
+                {% csrf_token %}
+                
+                <div class="stats-grid" style="grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0;">
+                    <div class="form-group">
+                        <label class="form-label" for="blood_group">Blood Group</label>
+                        <select id="blood_group" name="blood_group" class="form-control">
+                            <option value="">Select...</option>
+                            {% for code, name in blood_groups %}
+                            <option value="{{ code }}" {% if profile.blood_group == code %}selected{% endif %}>{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="insurance_id">Insurance ID</label>
+                        <input type="text" id="insurance_id" name="insurance_id" class="form-control" value="{{ profile.insurance_id }}">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="allergies">Allergies</label>
+                    <textarea id="allergies" name="allergies" class="form-control" rows="2" placeholder="Comma-separated list">{{ profile.allergies }}</textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="chronic_conditions">Chronic Conditions</label>
+                    <textarea id="chronic_conditions" name="chronic_conditions" class="form-control" rows="2" placeholder="Comma-separated list">{{ profile.chronic_conditions }}</textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" for="current_medications">Current Medications</label>
+                    <textarea id="current_medications" name="current_medications" class="form-control" rows="2">{{ profile.current_medications }}</textarea>
+                </div>
+                
+                <h4 class="mt-4 mb-4" style="font-size: 1rem; font-weight: 600;">Emergency Contact</h4>
+                
+                <div class="stats-grid" style="grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0;">
+                    <div class="form-group">
+                        <label class="form-label" for="emergency_name">Name</label>
+                        <input type="text" id="emergency_name" name="emergency_contact_name" class="form-control" value="{{ profile.emergency_contact_name }}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="emergency_phone">Phone</label>
+                        <input type="tel" id="emergency_phone" name="emergency_contact_phone" class="form-control" value="{{ profile.emergency_contact_phone }}">
+                    </div>
+                </div>
+                
+                <button type="submit" name="update_medical" class="btn btn-primary mt-2">Save Medical History</button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

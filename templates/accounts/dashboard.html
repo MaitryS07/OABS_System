@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    {% if user.role == 'PATIENT' %}
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-calendar-check"></i></div>
+        <div class="stat-content">
+            <h3>Upcoming Appointments</h3>
+            <p>{{ upcoming_count|default:"0" }}</p>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-prescription-bottle-medical"></i></div>
+        <div class="stat-content">
+            <h3>Active Prescriptions</h3>
+            <p>{{ prescription_count|default:"0" }}</p>
+        </div>
+    </div>
+    {% elif user.role == 'DOCTOR' %}
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
+        <div class="stat-content">
+            <h3>Today's Patients</h3>
+            <p>{{ today_appointments|default:"0" }}</p>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-clock"></i></div>
+        <div class="stat-content">
+            <h3>Pending Consultations</h3>
+            <p>{{ pending_count|default:"0" }}</p>
+        </div>
+    </div>
+    {% elif user.role == 'PHARMACIST' %}
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-prescription"></i></div>
+        <div class="stat-content">
+            <h3>Pending Prescriptions</h3>
+            <p>{{ pending_count|default:"0" }}</p>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-triangle-exclamation" style="color: var(--danger);"></i></div>
+        <div class="stat-content">
+            <h3>Low Stock Alerts</h3>
+            <p>{{ low_stock_count|default:"0" }}</p>
+        </div>
+    </div>
+    {% else %}
+    <div class="stat-card">
+        <div class="stat-icon"><i class="fa-solid fa-hospital"></i></div>
+        <div class="stat-content">
+            <h3>Total Users</h3>
+            <p>{{ stats.total_users|default:"0" }}</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="card-header">
+        Recent Activity
+    </div>
+    <div class="card-body">
+        {% if recent_appointments and user.role != 'PHARMACIST' %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Reference</th>
+                        <th>Date & Time</th>
+                        {% if user.role == 'PATIENT' %}
+                        <th>Doctor</th>
+                        {% else %}
+                        <th>Patient</th>
+                        {% endif %}
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for apt in recent_appointments %}
+                    <tr>
+                        <td style="font-weight: 500;">{{ apt.booking_reference }}</td>
+                        <td>{{ apt.date }} <span style="color: var(--text-muted); font-size: 0.85em;">{{ apt.time_slot_start }}</span></td>
+                        {% if user.role == 'PATIENT' %}
+                        <td>Dr. {{ apt.doctor.user.full_name }}</td>
+                        {% else %}
+                        <td>{{ apt.patient.full_name }}</td>
+                        {% endif %}
+                        <td>
+                            <span class="badge badge-{{ apt.status|lower }}">{{ apt.get_status_display }}</span>
+                        </td>
+                        <td>
+                            <a href="#" class="btn btn-outline" style="padding: 0.25rem 0.75rem; font-size: 0.8rem;">View</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% elif recent_prescriptions and user.role == 'PHARMACIST' %}
+        <div class="table-container">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Rx #</th>
+                        <th>Date</th>
+                        <th>Patient</th>
+                        <th>Doctor</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rx in recent_prescriptions %}
+                    <tr>
+                        <td style="font-weight: 500;">#{{ rx.id }}</td>
+                        <td>{{ rx.issued_at|date:"M d, Y" }}</td>
+                        <td>{{ rx.patient.full_name }}</td>
+                        <td>Dr. {{ rx.doctor.user.full_name }}</td>
+                        <td><span class="badge badge-{{ rx.status|lower }}">{{ rx.get_status_display }}</span></td>
+                        <td>
+                            <a href="{% url 'prescriptions:detail' rx.id %}" class="btn btn-outline" style="padding: 0.25rem 0.75rem; font-size: 0.8rem;">View</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center" style="padding: 3rem 0; color: var(--text-muted);">
+            <i class="fa-regular fa-calendar-xmark" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;"></i>
+            <p>No recent appointments found.</p>
+            {% if user.role == 'PATIENT' %}
+            <a href="{% url 'hospitals:list' %}" class="btn btn-primary mt-4">Book an Appointment</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Manage Hospitals{% endblock %}
+
+{% block content %}
+<div class="stats-grid" style="grid-template-columns: 2fr 1fr;">
+    <!-- List -->
+    <div class="card">
+        <div class="card-header">Registered Hospitals</div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Location</th>
+                            <th>Beds</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for h in hospitals %}
+                        <tr>
+                            <td>
+                                <strong>{{ h.name }}</strong><br>
+                                <small style="color: var(--text-muted);">{{ h.get_hospital_type_display }}</small>
+                            </td>
+                            <td>{{ h.city }}, {{ h.state }}</td>
+                            <td>{{ h.total_beds }}</td>
+                            <td>
+                                {% if h.is_active %}
+                                <span class="badge badge-success">Active</span>
+                                {% else %}
+                                <span class="badge badge-danger">Inactive</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center" style="padding: 2rem;">No hospitals found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Form -->
+    <div class="card" style="height: fit-content;">
+        <div class="card-header bg-primary text-white" style="background: var(--primary); color: white;">
+            Add New Hospital
+        </div>
+        <div class="card-body">
+            <form method="post" action="{% url 'admin_hospitals' %}">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label class="form-label">Hospital Name</label>
+                    <input type="text" name="name" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Type</label>
+                    <select name="hospital_type" class="form-control" required>
+                        {% for val, label in types %}
+                        <option value="{{ val }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Full Address</label>
+                    <textarea name="address" class="form-control" rows="2" required></textarea>
+                </div>
+
+                <div class="stats-grid" style="grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 0;">
+                    <div class="form-group">
+                        <label class="form-label">City</label>
+                        <input type="text" name="city" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">State</label>
+                        <input type="text" name="state" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Pincode</label>
+                        <input type="text" name="pincode" class="form-control" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Phone</label>
+                    <input type="tel" name="phone" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Total Beds</label>
+                    <input type="number" name="total_beds" class="form-control" min="0" value="100">
+                </div>
+                
+                <button type="submit" class="btn btn-primary mt-2" style="width: 100%;">Save Hospital</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

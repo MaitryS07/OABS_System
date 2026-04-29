@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Prescription Details{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{% url 'prescriptions:list' %}" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> Back to Prescriptions</a>
+</div>
+
+<div class="stats-grid" style="grid-template-columns: 2fr 1fr;">
+    <!-- Prescription Details -->
+    <div class="card">
+        <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <span>Rx Details</span>
+            <span class="badge badge-{% if prescription.status == 'PENDING' %}warning{% else %}success{% endif %}">{{ prescription.get_status_display }}</span>
+        </div>
+        <div class="card-body">
+            <div class="stats-grid" style="grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; margin-bottom: 1.5rem;">
+                <div>
+                    <h4 style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.25rem; text-transform: uppercase;">Patient</h4>
+                    <p style="font-size: 1.1rem; font-weight: 500;">{{ prescription.patient.full_name }}</p>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">DOB: {{ prescription.patient.patient_profile.date_of_birth|default:"N/A" }} | Phone: {{ prescription.patient.phone }}</p>
+                </div>
+                <div>
+                    <h4 style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.25rem; text-transform: uppercase;">Prescribed By</h4>
+                    <p style="font-size: 1.1rem; font-weight: 500;">Dr. {{ prescription.doctor.user.full_name }}</p>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">{{ prescription.issued_at|date:"M d, Y h:i A" }}</p>
+                </div>
+            </div>
+            
+            <h4 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 1rem;">Prescribed Medicines</h4>
+            
+            <div class="table-container" style="border: 1px solid var(--border); border-radius: var(--radius-md);">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Medicine</th>
+                            <th>Dosage</th>
+                            <th>Duration</th>
+                            <th>Qty</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in prescription.items.all %}
+                        <tr>
+                            <td style="font-weight: 600;">
+                                {{ item.medicine.name }}
+                                <div style="font-size: 0.8rem; color: var(--text-muted); font-weight: normal;">{{ item.medicine.manufacturer }}</div>
+                            </td>
+                            <td>{{ item.dosage }}</td>
+                            <td>{{ item.duration_days }} days</td>
+                            <td>{{ item.quantity }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            {% if prescription.notes %}
+            <div class="mt-4">
+                <h4 style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase;">Notes / Instructions</h4>
+                <p style="background: var(--background); padding: 1rem; border-radius: var(--radius-md);">{{ prescription.notes }}</p>
+            </div>
+            {% endif %}
+            
+            <!-- Pharmacist Actions -->
+            {% if user.role == 'PHARMACIST' and prescription.status == 'PENDING' %}
+            <div class="mt-4 pt-4" style="border-top: 1px solid var(--border);">
+                <form method="post" action="{% url 'prescriptions:detail' prescription.id %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1rem; font-size: 1.1rem;">
+                        <i class="fa-solid fa-check"></i> Verify & Dispense Items
+                    </button>
+                    <p class="text-center mt-2" style="font-size: 0.875rem; color: var(--text-muted);">This action will automatically deduct stock.</p>
+                </form>
+            </div>
+            {% endif %}
+            
+        </div>
+    </div>
+    
+    <!-- Pharmacy Info Sidebar -->
+    <div class="card">
+        <div class="card-header">Pharmacy Processing</div>
+        <div class="card-body">
+            {% if prescription.status == 'DISPENSED' %}
+            <div class="text-center mb-4">
+                <i class="fa-solid fa-circle-check" style="color: var(--success); font-size: 3rem; margin-bottom: 1rem;"></i>
+                <h3 style="color: var(--success); margin-bottom: 0.5rem;">Dispensed</h3>
+                <p style="color: var(--text-muted); font-size: 0.875rem;">This prescription has been processed and medicines were dispensed.</p>
+            </div>
+            
+            <h4 style="font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">Dispense Log</h4>
+            <div style="font-size: 0.875rem;">
+                {% for log in prescription.dispenselog_set.all %}
+                <div style="margin-bottom: 0.5rem; padding-bottom: 0.5rem; border-bottom: 1px dashed var(--border);">
+                    <div><strong>{{ log.medicine.name }}</strong> (x{{ log.quantity }})</div>
+                    <div style="color: var(--text-muted); font-size: 0.8rem;">By {{ log.dispensed_by.full_name }} at {{ log.dispensed_at|time:"h:i A" }}</div>
+                </div>
+                {% empty %}
+                <p style="color: var(--text-muted);">No logs available.</p>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center" style="padding: 2rem 0;">
+                <i class="fa-regular fa-hourglass-half" style="color: var(--warning); font-size: 3rem; margin-bottom: 1rem;"></i>
+                <h3 style="color: var(--warning); margin-bottom: 0.5rem;">Pending</h3>
+                <p style="color: var(--text-muted); font-size: 0.875rem;">Please visit the hospital pharmacy to collect your medicines.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

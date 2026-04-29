@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Manage Staff{% endblock %}
+
+{% block content %}
+<div class="stats-grid" style="grid-template-columns: 2fr 1fr;">
+    <!-- List -->
+    <div class="card">
+        <div class="card-header">System Staff Users</div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Role</th>
+                            <th>Joined</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in staff_users %}
+                        <tr>
+                            <td>
+                                <strong>{{ u.full_name }}</strong><br>
+                                <small style="color: var(--text-muted);">{{ u.email }}</small>
+                            </td>
+                            <td>
+                                <span class="badge badge-{% if u.role == 'ADMIN' %}danger{% elif u.role == 'DOCTOR' %}primary{% else %}warning{% endif %}">
+                                    {{ u.get_role_display }}
+                                </span>
+                            </td>
+                            <td>{{ u.date_joined|date:"M Y" }}</td>
+                            <td>
+                                {% if u.is_active %}<span class="text-success"><i class="fa-solid fa-check"></i></span>{% else %}<span class="text-danger"><i class="fa-solid fa-xmark"></i></span>{% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center" style="padding: 2rem;">No staff found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Form -->
+    <div class="card" style="height: fit-content;">
+        <div class="card-header bg-primary text-white" style="background: var(--primary); color: white;">
+            Create Staff Account
+        </div>
+        <div class="card-body">
+            <form method="post" action="{% url 'admin_users' %}">
+                {% csrf_token %}
+                
+                <div class="stats-grid" style="grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0;">
+                    <div class="form-group">
+                        <label class="form-label">First Name</label>
+                        <input type="text" name="first_name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Last Name</label>
+                        <input type="text" name="last_name" class="form-control" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" name="email" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Temporary Password</label>
+                    <input type="text" name="password" class="form-control" value="Welcome123!" required>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Role</label>
+                    <select name="role" id="role-select" class="form-control" required>
+                        <option value="">-- Select Role --</option>
+                        {% for val, label in roles %}
+                        <option value="{{ val }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Doctor Specific Fields -->
+                <div id="doctor-fields" style="display: none; background: var(--background); padding: 1rem; border-radius: var(--radius-md); margin-bottom: 1.5rem;">
+                    <h4 style="font-size: 0.8rem; text-transform: uppercase; margin-bottom: 0.75rem; color: var(--text-muted);">Doctor Profile</h4>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Hospital</label>
+                        <select name="hospital" class="form-control">
+                            <option value="">Select Hospital</option>
+                            {% for h in hospitals %}
+                            <option value="{{ h.id }}">{{ h.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Specialization</label>
+                        <input type="text" name="specialization" class="form-control" placeholder="e.g. Cardiologist">
+                    </div>
+                    
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label">Consultation Fee (₹)</label>
+                        <input type="number" name="fee" class="form-control" value="500">
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn btn-primary mt-2" style="width: 100%;">Create Account</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const roleSelect = document.getElementById('role-select');
+        const doctorFields = document.getElementById('doctor-fields');
+        
+        roleSelect.addEventListener('change', function() {
+            if (this.value === 'DOCTOR') {
+                doctorFields.style.display = 'block';
+                doctorFields.querySelectorAll('input, select').forEach(el => el.required = true);
+            } else {
+                doctorFields.style.display = 'none';
+                doctorFields.querySelectorAll('input, select').forEach(el => el.required = false);
+            }
+        });
+    });
+</script>
+{% endblock %}

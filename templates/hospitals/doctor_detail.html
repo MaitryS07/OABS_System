@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block page_title %}Doctor Profile{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <a href="{% url 'hospitals:doctors' %}" class="btn btn-secondary"><i class="fa-solid fa-arrow-left"></i> Back to Doctors</a>
+</div>
+
+<div class="stats-grid" style="grid-template-columns: 1fr 2fr;">
+    <!-- Profile Info -->
+    <div class="card">
+        <div class="card-body text-center" style="padding-top: 2rem;">
+            <div class="avatar mx-auto" style="width: 100px; height: 100px; border-radius: 50%; background: var(--primary-light); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 2rem; margin: 0 auto 1.5rem auto;">
+                Dr
+            </div>
+            <h2 style="font-size: 1.5rem; margin-bottom: 0.25rem;">Dr. {{ doctor.user.full_name }}</h2>
+            <p style="color: var(--primary); font-weight: 600; margin-bottom: 1.5rem;">{{ doctor.specialization }}</p>
+            
+            <div class="text-left" style="background: var(--background); padding: 1.5rem; border-radius: var(--radius-md);">
+                <div class="mb-2"><strong style="color: var(--text-muted);">Hospital:</strong> {{ doctor.hospital.name }}</div>
+                <div class="mb-2"><strong style="color: var(--text-muted);">Department:</strong> {{ doctor.department.name|default:"General" }}</div>
+                <div class="mb-2"><strong style="color: var(--text-muted);">Experience:</strong> {{ doctor.experience_years }} Years</div>
+                <div class="mb-2"><strong style="color: var(--text-muted);">Qualification:</strong> {{ doctor.qualification }}</div>
+                <div class="mb-2"><strong style="color: var(--text-muted);">Reg No:</strong> {{ doctor.registration_number }}</div>
+                <div class="mt-4 pt-4" style="border-top: 1px solid var(--border); font-size: 1.25rem; font-weight: 700; color: var(--text-main);">
+                    Fee: ₹{{ doctor.consultation_fee }}
+                </div>
+            </div>
+            
+            {% if user.role == 'PATIENT' %}
+            <a href="{% url 'appointments:book' %}?doctor={{ doctor.id }}" class="btn btn-primary mt-4" style="width: 100%; padding: 1rem; font-size: 1.1rem;">
+                Book Appointment
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Availability Schedule -->
+    <div class="card">
+        <div class="card-header">Weekly Schedule</div>
+        <div class="card-body">
+            {% if doctor.bio %}
+            <div class="mb-4 pb-4" style="border-bottom: 1px solid var(--border);">
+                <h4 style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem; text-transform: uppercase;">About</h4>
+                <p>{{ doctor.bio }}</p>
+            </div>
+            {% endif %}
+            
+            {% if slots %}
+            <div class="table-container">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Day</th>
+                            <th>Time</th>
+                            <th>Slot Duration</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for slot in slots %}
+                        <tr>
+                            <td style="font-weight: 600;">{{ slot.get_day_of_week_display }}</td>
+                            <td>{{ slot.start_time|time:"h:i A" }} - {{ slot.end_time|time:"h:i A" }}</td>
+                            <td>{{ slot.slot_duration_minutes }} mins</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="color: var(--text-muted);">No availability schedule posted yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
